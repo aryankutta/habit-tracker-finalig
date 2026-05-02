@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HabitFlow — Getting Started</title>
+    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;1,500&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg:      #f7f4f0;
+            --surface: #ffffff;
+            --border:  #e3ddd5;
+            --ink:     #1c1917;
+            --ink2:    #57534e;
+            --ink3:    #a8a29e;
+            --accent:  #2d6a4f;
+            --acc-lt:  #eaf2ee;
+            --acc-bdr: rgba(45,106,79,.3);
+        }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background: var(--bg);
+            font-family: 'Inter', sans-serif;
+            color: var(--ink);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1rem;
+        }
+
+        /* ── TOP BAR ── */
+        .top-bar {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            height: 56px;
+            background: rgba(247,244,240,0.92);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 2rem;
+            z-index: 100;
+        }
+
+        .brand {
+            display: flex; align-items: center; gap: 9px;
+            text-decoration: none;
+        }
+        .brand-mark {
+            width: 28px; height: 28px;
+            background: var(--ink); border-radius: 6px;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .brand-mark svg { width: 15px; height: 15px; fill: var(--bg); }
+        .brand-name {
+            font-family: 'Lora', serif;
+            font-size: 1.05rem; font-weight: 600; color: var(--ink);
+        }
+
+        .step-indicator {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px; color: var(--ink3); letter-spacing: .3px;
+        }
+
+        /* ── PROGRESS BAR ── */
+        .progress-strip {
+            position: fixed;
+            top: 56px; left: 0; right: 0;
+            height: 3px;
+            background: var(--border);
+            z-index: 99;
+        }
+        .progress-fill {
+            height: 100%;
+            background: var(--accent);
+            border-radius: 0 2px 2px 0;
+            transition: width .4s ease;
+        }
+
+        /* ── CARD ── */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            width: 100%;
+            max-width: 580px;
+            padding: 2.8rem 2.5rem 2.2rem;
+            margin-top: 80px;
+            box-shadow: 0 2px 16px rgba(28,25,23,.06);
+            animation: up .4s ease both;
+        }
+
+        @keyframes up {
+            from { opacity: 0; transform: translateY(16px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* step panels hidden/shown by JS */
+        .step { display: none; }
+        .step.active { display: block; }
+
+        /* ── STEP HEADER ── */
+        .step-tag {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px; letter-spacing: 1.6px;
+            text-transform: uppercase; color: var(--ink3);
+            margin-bottom: .8rem;
+        }
+        .step-title {
+            font-family: 'Lora', serif;
+            font-size: 1.55rem; font-weight: 600;
+            letter-spacing: -.2px; margin-bottom: .45rem;
+        }
+        .step-sub {
+            font-size: 13.5px; color: var(--ink3);
+            line-height: 1.65; margin-bottom: 1.8rem;
+        }
+
+        /* ── OPTION CARDS ── */
+        .opt-grid { display: grid; gap: .6rem; }
+        .opt-grid.cols-2 { grid-template-columns: 1fr 1fr; }
+
+        .opt {
+            border: 1.5px solid var(--border);
+            border-radius: 9px;
+            padding: .85rem 1rem;
+            cursor: pointer;
+            transition: all .15s;
+            display: flex;
+            align-items: flex-start;
+            gap: 11px;
+            user-select: none;
+            position: relative;
+        }
+
+        .opt:hover { border-color: var(--acc-bdr); background: var(--acc-lt); }
+
+        .opt.selected {
+            border-color: var(--accent);
+            background: var(--acc-lt);
+        }
+
+        .opt.selected::after {
+            content: '✓';
+            position: absolute;
+            top: 8px; right: 10px;
+            font-size: 11px; font-weight: 700;
+            color: var(--accent);
+        }
+
+        .opt-icon {
+            font-size: 1.3rem;
+            line-height: 1;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+
+        .opt-label {
+            font-size: 14px; font-weight: 600;
+            margin-bottom: 2px; color: var(--ink);
+        }
+        .opt.selected .opt-label { color: var(--accent); }
+
+        .opt-desc { font-size: 12px; color: var(--ink3); line-height: 1.4; }
+
+        /* ── CHECKBOX OPTIONS ── */
+        .check-opt {
+            border: 1.5px solid var(--border);
+            border-radius: 9px;
+            padding: .8rem 1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all .15s;
+            user-select: none;
+        }
+        .check-opt:hover { border-color: var(--acc-bdr); background: var(--acc-lt); }
+        .check-opt.checked { border-color: var(--accent); background: var(--acc-lt); }
+
+        .check-box {
+            width: 18px; height: 18px;
+            border: 1.5px solid var(--border);
+            border-radius: 5px; flex-shrink: 0;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 10px; transition: all .15s;
+        }
+        .check-opt.checked .check-box {
+            background: var(--accent); border-color: var(--accent); color: #fff;
+        }
+
+        .check-label { font-size: 13.5px; font-weight: 500; color: var(--ink); }
+        .check-opt.checked .check-label { color: var(--accent); }
+
+        /* ── TIME INPUT ── */
+        .time-row { display: flex; align-items: center; gap: 1rem; margin-top: .5rem; }
+        .time-input {
+            padding: 10px 14px;
+            background: var(--bg);
+            border: 1.5px solid var(--border);
+            border-radius: 8px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.1rem;
+            color: var(--ink);
+            width: 140px;
+            transition: border-color .15s;
+        }
+        .time-input:focus { outline: none; border-color: var(--accent); }
+        .time-hint { font-size: 13px; color: var(--ink3); line-height: 1.5; }
+
+        /* ── WELCOME STEP ── */
+        .welcome-graphic {
+            width: 64px; height: 64px;
+            background: var(--ink);
+            border-radius: 16px;
+            display: flex; align-items: center; justify-content: center;
+            margin-bottom: 1.5rem;
+        }
+        .welcome-graphic svg { width: 32px; height: 32px; fill: var(--bg); }
+
+        .welcome-list {
+            list-style: none;
+            display: flex; flex-direction: column; gap: 10px;
+            margin-bottom: 1.8rem;
+        }
+        .welcome-list li {
+            display: flex; align-items: center; gap: 10px;
+            font-size: 14px; color: var(--ink2);
+        }
+        .wl-dot {
+            width: 6px; height: 6px; border-radius: 50%;
+            background: var(--accent); flex-shrink: 0;
+        }
+
+        /* ── DONE STEP ── */
+        .done-icon {
+            width: 56px; height: 56px;
+            background: var(--acc-lt);
+            border: 1.5px solid var(--acc-bdr);
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 1.4rem;
+        }
+        .done-summary {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            padding: 1rem 1.2rem;
+            margin-bottom: 1.5rem;
+        }
+        .done-summary p { font-size: 13px; color: var(--ink2); margin-bottom: 5px; line-height: 1.6; }
+        .done-summary p:last-child { margin-bottom: 0; }
+        .done-summary strong { color: var(--ink); }
+
+        /* ── NAV BUTTONS ── */
+        .nav-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 1.8rem;
+            gap: .7rem;
+        }
+        .btn-back {
+            padding: 10px 18px;
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--ink2);
+            border-radius: 7px;
+            font-family: 'Inter', sans-serif;
+            font-size: 14px; font-weight: 500;
+            cursor: pointer; transition: all .15s;
+        }
+        .btn-back:hover { background: var(--bg); border-color: var(--ink3); }
+
+        .btn-next {
+            padding: 10px 28px;
+            background: var(--ink);
+            color: var(--bg);
+            border: none;
+            border-radius: 7px;
+            font-family: 'Inter', sans-serif;
+            font-size: 14px; font-weight: 600;
+            cursor: pointer; transition: all .15s;
+            display: flex; align-items: center; gap: 7px;
+        }
+        .btn-next:hover {
+            background: #2c2520;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 14px rgba(28,25,23,.16);
+        }
+        .btn-next.accent {
+            background: var(--accent);
+        }
+        .btn-next.accent:hover {
+            background: #235c42;
+            box-shadow: 0 4px 14px rgba(45,106,79,.25);
+        }
+
+        .skip-link {
+            font-size: 12px; color: var(--ink3);
+            text-decoration: none; cursor: pointer;
+        }
+        .skip-link:hover { color: var(--ink2); text-decoration: underline; }
+
+        @media (max-width: 620px) {
+            .card { padding: 2rem 1.4rem 1.6rem; margin-top: 70px; }
+            .opt-grid.cols-2 { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="top-bar">
+    <a class="brand" href="/">
+        <div class="brand-mark">
+            <svg viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1" opacity=".4"/></svg>
+        </div>
+        <span class="brand-name">HabitFlow</span>
+    </a>
+    <span class="step-indicator" id="stepLabel">Step 1 of 5</span>
+</div>
+
+<!-- PROGRESS -->
+<div class="progress-strip">
+    <div class="progress-fill" id="progressFill" style="width: 20%"></div>
+</div>
+
+<!-- QUIZ FORM -->
+<form method="POST" action="/onboarding" id="quizForm">
+    <!-- Hidden inputs populated by JS -->
+    <input type="hidden" name="goal"      id="goalInput"      value="general">
+    <input type="hidden" name="lifestyle" id="lifestyleInput" value="general">
+    <input type="hidden" name="wake_time" id="wakeInput"      value="07:00">
+
+    <div class="card">
+
+        <!-- ══ STEP 1: WELCOME ══ -->
+        <div class="step active" id="step-1">
+            <div class="welcome-graphic">
+                <svg viewBox="0 0 32 32"><rect x="3" y="3" width="11" height="11" rx="2"/><rect x="18" y="3" width="11" height="11" rx="2"/><rect x="3" y="18" width="11" height="11" rx="2"/><rect x="18" y="18" width="11" height="11" rx="2" opacity=".4"/></svg>
+            </div>
+            <p class="step-tag">Welcome to HabitFlow</p>
+            <h2 class="step-title">Hi {{ username }}, let's set you up</h2>
+            <p class="step-sub">
+                Answer 4 quick questions so we can personalise your daily habits and tracking — it takes less than a minute.
+            </p>
+            <ul class="welcome-list">
+                <li><span class="wl-dot"></span> Your daily habit list will be set up for you</li>
+                <li><span class="wl-dot"></span> Relevant activities pre-loaded based on your goals</li>
+                <li><span class="wl-dot"></span> Productivity score calibrated to your routine</li>
+                <li><span class="wl-dot"></span> Everything can be changed later from your dashboard</li>
+            </ul>
+            <div class="nav-row" style="justify-content: flex-end;">
+                <button type="button" class="btn-next accent" onclick="goTo(2)">
+                    Let's go →
+                </button>
+            </div>
+        </div>
+
+        <!-- ══ STEP 2: GOAL ══ -->
+        <div class="step" id="step-2">
+            <p class="step-tag">Question 1 of 3</p>
+            <h2 class="step-title">What's your main goal?</h2>
+            <p class="step-sub">This helps us suggest the most relevant habits for you.</p>
+
+            <div class="opt-grid">
+                <div class="opt" data-group="goal" data-val="improve_productivity" onclick="selectOpt(this)">
+                    <span class="opt-icon">⚡</span>
+                    <div>
+                        <div class="opt-label">Improve productivity</div>
+                        <div class="opt-desc">Focus better, get more done, plan effectively</div>
+                    </div>
+                </div>
+                <div class="opt" data-group="goal" data-val="build_fitness" onclick="selectOpt(this)">
+                    <span class="opt-icon">💪</span>
+                    <div>
+                        <div class="opt-label">Build fitness</div>
+                        <div class="opt-desc">Exercise regularly, stay active, track workouts</div>
+                    </div>
+                </div>
+                <div class="opt" data-group="goal" data-val="mental_wellness" onclick="selectOpt(this)">
+                    <span class="opt-icon">🧘</span>
+                    <div>
+                        <div class="opt-label">Mental wellness</div>
+                        <div class="opt-desc">Meditate, journal, reduce stress, stay calm</div>
+                    </div>
+                </div>
+                <div class="opt" data-group="goal" data-val="reduce_bad_habits" onclick="selectOpt(this)">
+                    <span class="opt-icon">🚫</span>
+                    <div>
+                        <div class="opt-label">Reduce bad habits</div>
+                        <div class="opt-desc">Track and become aware of habits to cut</div>
+                    </div>
+                </div>
+                <div class="opt" data-group="goal" data-val="learn_new_skills" onclick="selectOpt(this)">
+                    <span class="opt-icon">📚</span>
+                    <div>
+                        <div class="opt-label">Learn new skills</div>
+                        <div class="opt-desc">Study, practice, build expertise every day</div>
+                    </div>
+                </div>
+                <div class="opt" data-group="goal" data-val="social_family" onclick="selectOpt(this)">
+                    <span class="opt-icon">🤝</span>
+                    <div>
+                        <div class="opt-label">Family & relationships</div>
+                        <div class="opt-desc">Spend quality time, connect with people</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="nav-row">
+                <button type="button" class="btn-back" onclick="goTo(1)">← Back</button>
+                <div style="display:flex;align-items:center;gap:1rem;">
+                    <span class="skip-link" onclick="goTo(3)">Skip</span>
+                    <button type="button" class="btn-next" onclick="nextFromGoal()">Continue →</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══ STEP 3: LIFESTYLE ══ -->
+        <div class="step" id="step-3">
+            <p class="step-tag">Question 2 of 3</p>
+            <h2 class="step-title">How would you describe yourself?</h2>
+            <p class="step-sub">We'll load a daily habit routine that fits your lifestyle.</p>
+
+            <div class="opt-grid cols-2">
+                <div class="opt" data-group="lifestyle" data-val="student" onclick="selectOpt(this)">
+                    <span class="opt-icon">🎓</span>
+                    <div>
+                        <div class="opt-label">Student</div>
+                        <div class="opt-desc">Studies, assignments, exams</div>
+                    </div>
+                </div>
+                <div class="opt" data-group="lifestyle" data-val="professional" onclick="selectOpt(this)">
+                    <span class="opt-icon">💼</span>
+                    <div>
+                        <div class="opt-label">Professional</div>
+                        <div class="opt-desc">Work, meetings, deadlines</div>
+                    </div>
+                </div>
+                <div class="opt" data-group="lifestyle" data-val="fitness" onclick="selectOpt(this)">
+                    <span class="opt-icon">🏃</span>
+                    <div>
+                        <div class="opt-label">Fitness focused</div>
+                        <div class="opt-desc">Training, health, diet</div>
+                    </div>
+                </div>
+                <div class="opt" data-group="lifestyle" data-val="general" onclick="selectOpt(this)">
+                    <span class="opt-icon">🌿</span>
+                    <div>
+                        <div class="opt-label">General</div>
+                        <div class="opt-desc">A bit of everything</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="nav-row">
+                <button type="button" class="btn-back" onclick="goTo(2)">← Back</button>
+                <div style="display:flex;align-items:center;gap:1rem;">
+                    <span class="skip-link" onclick="goTo(4)">Skip</span>
+                    <button type="button" class="btn-next" onclick="nextFromLifestyle()">Continue →</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══ STEP 4: FOCUS AREAS ══ -->
+        <div class="step" id="step-4">
+            <p class="step-tag">Question 3 of 3</p>
+            <h2 class="step-title">What do you want to focus on?</h2>
+            <p class="step-sub">Pick all that apply — we'll pre-load matching habits for you.</p>
+
+            <div class="opt-grid" id="focusGrid">
+                <div class="check-opt" data-val="improve_productivity" onclick="toggleCheck(this)">
+                    <div class="check-box">✓</div>
+                    <span class="check-label">⚡ Productivity &amp; deep work</span>
+                </div>
+                <div class="check-opt" data-val="build_fitness" onclick="toggleCheck(this)">
+                    <div class="check-box">✓</div>
+                    <span class="check-label">💪 Fitness &amp; exercise</span>
+                </div>
+                <div class="check-opt" data-val="mental_wellness" onclick="toggleCheck(this)">
+                    <div class="check-box">✓</div>
+                    <span class="check-label">🧘 Meditation &amp; mindfulness</span>
+                </div>
+                <div class="check-opt" data-val="reduce_bad_habits" onclick="toggleCheck(this)">
+                    <div class="check-box">✓</div>
+                    <span class="check-label">🚫 Tracking bad habits</span>
+                </div>
+                <div class="check-opt" data-val="learn_new_skills" onclick="toggleCheck(this)">
+                    <div class="check-box">✓</div>
+                    <span class="check-label">📚 Learning &amp; studying</span>
+                </div>
+                <div class="check-opt" data-val="social_family" onclick="toggleCheck(this)">
+                    <div class="check-box">✓</div>
+                    <span class="check-label">🤝 Family &amp; social time</span>
+                </div>
+            </div>
+            <!-- hidden checkboxes submitted with form -->
+            <div id="focusHiddens"></div>
+
+            <div class="nav-row">
+                <button type="button" class="btn-back" onclick="goTo(3)">← Back</button>
+                <button type="button" class="btn-next" onclick="goTo(5)">Continue →</button>
+            </div>
+        </div>
+
+        <!-- ══ STEP 5: DONE ══ -->
+        <div class="step" id="step-5">
+            <div class="done-icon">✓</div>
+            <p class="step-tag">All set</p>
+            <h2 class="step-title">Your profile is ready</h2>
+            <p class="step-sub">Here's what we've set up based on your answers:</p>
+
+            <div class="done-summary" id="doneSummary">
+                <p>🎯 <strong>Goal:</strong> <span id="sumGoal">—</span></p>
+                <p>🧑 <strong>Lifestyle:</strong> <span id="sumLifestyle">—</span></p>
+                <p>📋 <strong>Daily habits:</strong> pre-loaded to match your routine</p>
+                <p>✦ <strong>Extra tasks:</strong> added based on your focus areas</p>
+                <p>📊 <strong>Productivity score:</strong> starts at 50% each day</p>
+            </div>
+
+            <div class="nav-row" style="justify-content: space-between;">
+                <button type="button" class="btn-back" onclick="goTo(4)">← Back</button>
+                <button type="submit" class="btn-next accent">
+                    Open my dashboard →
+                </button>
+            </div>
+        </div>
+
+    </div><!-- /card -->
+</form>
+
+<script>
+    const STEPS = 5;
+    let current = 1;
+
+    const goalLabels = {
+        improve_productivity: "Improve productivity",
+        build_fitness:        "Build fitness",
+        mental_wellness:      "Mental wellness",
+        reduce_bad_habits:    "Reduce bad habits",
+        learn_new_skills:     "Learn new skills",
+        social_family:        "Family & relationships",
+        general:              "General",
+    };
+    const lifestyleLabels = {
+        student:      "Student",
+        professional: "Professional",
+        fitness:      "Fitness focused",
+        general:      "General",
+    };
+
+    let selectedGoal      = 'general';
+    let selectedLifestyle = 'general';
+    let selectedFocus     = [];
+
+    function goTo(n) {
+        document.getElementById('step-' + current).classList.remove('active');
+        current = n;
+        document.getElementById('step-' + current).classList.add('active');
+        document.getElementById('stepLabel').textContent = 'Step ' + current + ' of ' + STEPS;
+        document.getElementById('progressFill').style.width = ((current / STEPS) * 100) + '%';
+
+        if (n === 5) buildSummary();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function selectOpt(el) {
+        const group = el.dataset.group;
+        document.querySelectorAll('[data-group="' + group + '"]').forEach(o => o.classList.remove('selected'));
+        el.classList.add('selected');
+
+        if (group === 'goal') {
+            selectedGoal = el.dataset.val;
+            document.getElementById('goalInput').value = selectedGoal;
+        }
+        if (group === 'lifestyle') {
+            selectedLifestyle = el.dataset.val;
+            document.getElementById('lifestyleInput').value = selectedLifestyle;
+        }
+    }
+
+    function toggleCheck(el) {
+        el.classList.toggle('checked');
+        const val = el.dataset.val;
+        if (el.classList.contains('checked')) {
+            if (!selectedFocus.includes(val)) selectedFocus.push(val);
+        } else {
+            selectedFocus = selectedFocus.filter(v => v !== val);
+        }
+        rebuildFocusHiddens();
+    }
+
+    function rebuildFocusHiddens() {
+        const container = document.getElementById('focusHiddens');
+        container.innerHTML = '';
+        selectedFocus.forEach(v => {
+            const inp = document.createElement('input');
+            inp.type = 'hidden';
+            inp.name = 'focus';
+            inp.value = v;
+            container.appendChild(inp);
+        });
+    }
+
+    function nextFromGoal() {
+        // auto-apply goal as focus if nothing selected yet
+        if (!selectedFocus.includes(selectedGoal)) {
+            selectedFocus.push(selectedGoal);
+            rebuildFocusHiddens();
+            // visually tick it
+            const el = document.querySelector('#focusGrid [data-val="' + selectedGoal + '"]');
+            if (el) el.classList.add('checked');
+        }
+        goTo(3);
+    }
+
+    function nextFromLifestyle() {
+        goTo(4);
+    }
+
+    function buildSummary() {
+        document.getElementById('sumGoal').textContent      = goalLabels[selectedGoal] || selectedGoal;
+        document.getElementById('sumLifestyle').textContent = lifestyleLabels[selectedLifestyle] || selectedLifestyle;
+    }
+</script>
+
+</body>
+</html>

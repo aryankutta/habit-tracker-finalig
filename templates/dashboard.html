@@ -1,0 +1,812 @@
+{% extends 'layout.html' %}
+{% block content %}
+<style>
+
+/* ══════════════════════════════════════════
+   DASHBOARD SHELL
+══════════════════════════════════════════ */
+.dash-shell {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    gap: 1.5rem;
+    align-items: start;
+    min-height: calc(100vh - 58px - 5rem);
+}
+
+/* ── SIDEBAR ── */
+.sidebar {
+    position: sticky;
+    top: 78px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    user-select: none;
+}
+
+.sidebar-user {
+    padding: 1.2rem 1.1rem .9rem;
+    border-bottom: 1px solid var(--border);
+}
+.sidebar-user-name {
+    font-family: 'Lora', serif;
+    font-size: .95rem; font-weight: 600;
+    margin-bottom: 2px;
+}
+.sidebar-user-sub {
+    font-size: 11px; color: var(--ink3);
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: .3px;
+}
+
+.sidebar-nav { padding: .5rem 0; }
+
+.nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: .6rem 1.1rem;
+    cursor: pointer;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--ink3);
+    transition: all .15s;
+    border-left: 2px solid transparent;
+    margin: 1px 0;
+    text-decoration: none;
+}
+.nav-item:hover {
+    color: var(--ink);
+    background: var(--bg);
+}
+.nav-item.active {
+    color: var(--accent);
+    background: var(--acc-lt);
+    border-left-color: var(--accent);
+    font-weight: 600;
+}
+.nav-item svg {
+    width: 15px; height: 15px;
+    flex-shrink: 0;
+    stroke: currentColor; fill: none;
+    stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+
+.sidebar-score {
+    margin: .5rem .8rem .8rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: .8rem .9rem;
+}
+.ss-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .7px; color: var(--ink3); margin-bottom: .4rem; }
+.ss-val {
+    font-family: 'Lora', serif;
+    font-size: 1.5rem; font-weight: 600; line-height: 1;
+    margin-bottom: .4rem;
+}
+.ss-bar { background: var(--border); border-radius: 100px; height: 4px; overflow: hidden; }
+.ss-fill { height: 100%; border-radius: 100px; transition: width .6s ease; }
+
+/* ══════════════════════════════════════════
+   PAGE PANELS (animated tabs)
+══════════════════════════════════════════ */
+.pages { position: relative; }
+
+.page {
+    display: none;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity .25s ease, transform .25s ease;
+}
+.page.active {
+    display: block;
+    opacity: 1;
+    transform: translateY(0);
+    animation: pageIn .28s ease both;
+}
+@keyframes pageIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ══════════════════════════════════════════
+   SHARED COMPONENTS
+══════════════════════════════════════════ */
+.pg-title {
+    font-family: 'Lora', serif;
+    font-size: 1.4rem; font-weight: 600; letter-spacing: -.2px;
+    margin-bottom: .3rem;
+}
+.pg-sub { font-size: 13px; color: var(--ink3); margin-bottom: 1.6rem; }
+
+.stat-row { display: grid; grid-template-columns: repeat(3,1fr); gap: .85rem; margin-bottom: 1.5rem; }
+.scard {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 1rem 1.1rem; transition: box-shadow .15s;
+}
+.scard:hover { box-shadow: 0 4px 16px rgba(28,25,23,.07); }
+.sc-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .7px; color: var(--ink3); margin-bottom: .4rem; }
+.sc-val { font-family: 'Lora', serif; font-size: 1.65rem; font-weight: 600; letter-spacing: -.5px; line-height: 1; }
+.sc-sub { font-size: 11px; color: var(--ink3); margin-top: 2px; }
+.scard.c-green .sc-val { color: var(--accent); }
+.scard.c-red   .sc-val { color: var(--danger); }
+
+/* ══════════════════════════════════════════
+   PAGE 1 — OVERVIEW
+══════════════════════════════════════════ */
+.overview-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.2rem; }
+
+.ov-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 1.2rem 1.3rem;
+    cursor: pointer; transition: all .15s;
+    position: relative; overflow: hidden;
+}
+.ov-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 3px;
+}
+.ov-card.daily::before  { background: var(--accent); }
+.ov-card.extra::before  { background: #7c3aed; }
+.ov-card:hover { box-shadow: 0 4px 18px rgba(28,25,23,.08); transform: translateY(-2px); }
+
+.ov-card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: .8rem; }
+.ov-card-icon {
+    width: 34px; height: 34px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center; font-size: 1rem;
+}
+.ov-card.daily .ov-card-icon { background: var(--acc-lt); }
+.ov-card.extra .ov-card-icon { background: rgba(124,58,237,.08); }
+
+.ov-card-arrow { color: var(--ink3); font-size: 1rem; transition: transform .15s; }
+.ov-card:hover .ov-card-arrow { transform: translateX(3px); color: var(--ink); }
+
+.ov-card-val { font-family: 'Lora', serif; font-size: 2rem; font-weight: 600; line-height: 1; margin-bottom: 3px; }
+.ov-card.daily .ov-card-val { color: var(--accent); }
+.ov-card.extra .ov-card-val { color: #7c3aed; }
+.ov-card-lbl { font-size: 12px; color: var(--ink3); }
+
+.ov-progress { background: var(--bg2); border-radius: 100px; height: 4px; margin-top: .9rem; overflow: hidden; }
+.ov-progress-fill { height: 100%; border-radius: 100px; transition: width .5s ease; }
+.ov-card.daily .ov-progress-fill { background: var(--accent); }
+
+/* Quick score overview card */
+.score-overview {
+    background: var(--ink); color: var(--bg);
+    border-radius: 10px; padding: 1.3rem 1.5rem;
+    margin-bottom: 1rem;
+}
+.so-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: .8rem; }
+.so-label { font-size: 11px; text-transform: uppercase; letter-spacing: .7px; color: rgba(247,244,240,.45); margin-bottom: 4px; }
+.so-val { font-family: 'Lora', serif; font-size: 2.2rem; font-weight: 600; line-height: 1; }
+.so-legend { display: flex; gap: 1.2rem; }
+.so-leg-item { font-size: 11px; color: rgba(247,244,240,.45); display: flex; align-items: center; gap: 5px; }
+.so-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+.so-bar { background: rgba(255,255,255,.12); border-radius: 100px; height: 5px; overflow: hidden; margin-top: .8rem; }
+.so-fill { height: 100%; border-radius: 100px; transition: width .6s ease; }
+
+/* Recent activity feed */
+.feed-title { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .7px; color: var(--ink3); margin-bottom: .7rem; }
+.feed-empty { font-size: 13px; color: var(--ink3); padding: .8rem 0; }
+
+/* ══════════════════════════════════════════
+   PAGE 2 — DAILY HABITS
+══════════════════════════════════════════ */
+.daily-header-row {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: .7rem;
+}
+.daily-header-row h3 { font-family: 'Lora', serif; font-size: 1rem; font-weight: 600; }
+.daily-prog-text { font-size: 12px; color: var(--ink3); }
+
+.daily-bar { background: var(--bg2); border-radius: 100px; height: 6px; overflow: hidden; margin-bottom: 1.3rem; }
+.daily-fill { height: 100%; background: var(--accent); border-radius: 100px; transition: width .5s ease; }
+
+.daily-list { display: flex; flex-direction: column; gap: .45rem; margin-bottom: 1.2rem; }
+.daily-item {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: .65rem .9rem; transition: all .15s;
+}
+.daily-item.done { background: var(--acc-lt); border-color: rgba(45,106,79,.25); }
+.daily-item-l { display: flex; align-items: center; gap: 10px; }
+.daily-chk {
+    width: 20px; height: 20px; border-radius: 5px; flex-shrink: 0;
+    border: 1.5px solid var(--border2);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all .15s; text-decoration: none; font-size: 11px;
+}
+.daily-item.done .daily-chk { background: var(--accent); border-color: var(--accent); color: #fff; }
+.daily-item:not(.done) .daily-chk { color: transparent; }
+.daily-item:not(.done) .daily-chk:hover { border-color: var(--accent); background: var(--acc-lt); }
+.daily-nm { font-size: 14px; font-weight: 500; }
+.daily-item.done .daily-nm { text-decoration: line-through; color: var(--ink3); }
+.daily-del { font-size: 12px; color: var(--ink3); text-decoration: none; opacity: 0; transition: opacity .15s; padding: 2px 6px; }
+.daily-item:hover .daily-del { opacity: 1; }
+.daily-del:hover { color: var(--danger); }
+
+.add-row { display: flex; gap: 8px; }
+.add-row input {
+    flex: 1; padding: 8px 11px; background: var(--surface);
+    border: 1px solid var(--border); color: var(--ink);
+    border-radius: 6px; font-family: 'Inter', sans-serif; font-size: 13px;
+    transition: border-color .15s;
+}
+.add-row input:focus { outline: none; border-color: var(--accent); }
+.add-row input::placeholder { color: #c4bdb5; }
+.add-row-btn {
+    padding: 8px 16px; background: var(--ink); color: var(--bg);
+    border: none; border-radius: 6px; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all .13s;
+}
+.add-row-btn:hover { background: #2c2520; }
+
+/* ══════════════════════════════════════════
+   PAGE 3 — EXTRA TASKS
+══════════════════════════════════════════ */
+.extra-layout { display: grid; grid-template-columns: 290px 1fr; gap: 1.2rem; align-items: start; }
+
+/* Add form panel */
+.add-panel {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; overflow: hidden; position: sticky; top: 78px;
+}
+.add-panel-head {
+    padding: .8rem 1.1rem; border-bottom: 1px solid var(--border);
+    font-size: 13px; font-weight: 600;
+}
+.add-panel-body { padding: 1rem 1.1rem; }
+
+.suggest-list { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 1rem; }
+.suggest-pill {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 20px; padding: 3px 10px;
+    font-size: 11px; color: var(--ink2);
+    cursor: pointer; transition: all .13s; user-select: none;
+}
+.suggest-pill:hover { background: var(--acc-lt); border-color: rgba(45,106,79,.3); color: var(--accent); }
+
+.cat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-bottom: .85rem; }
+.cat-btn {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 7px;
+    padding: 7px 5px; text-align: center; cursor: pointer;
+    font-size: 11.5px; color: var(--ink3); transition: all .13s; user-select: none;
+}
+.cat-btn .ci { display: block; font-size: 15px; margin-bottom: 2px; }
+.cat-btn:hover, .cat-btn.active { border-color: var(--accent); color: var(--accent); background: var(--acc-lt); }
+
+.kind-row { display: flex; gap: 6px; margin-bottom: .85rem; }
+.kind-btn {
+    flex: 1; padding: 7px; border-radius: 7px; border: 1px solid var(--border);
+    font-size: 12px; font-weight: 500; cursor: pointer; transition: all .13s;
+    text-align: center; user-select: none; background: var(--bg); color: var(--ink3);
+}
+.kind-btn.good.active { background: var(--acc-lt); border-color: rgba(45,106,79,.4); color: var(--accent); }
+.kind-btn.bad.active  { background: var(--dan-lt);  border-color: rgba(185,28,28,.3); color: var(--danger); }
+
+.time-toggle { display: flex; align-items: center; gap: 8px; margin-bottom: .85rem; cursor: pointer; }
+.time-toggle input[type=checkbox] { width: 14px; height: 14px; accent-color: var(--accent); }
+.time-toggle span { font-size: 12.5px; color: var(--ink2); }
+
+.btn-add-habit {
+    width: 100%; padding: 9px; background: var(--ink); color: var(--bg);
+    border: none; border-radius: 7px; font-family: 'Inter', sans-serif;
+    font-size: 13.5px; font-weight: 600; cursor: pointer; transition: all .15s;
+}
+.btn-add-habit:hover { background: #2c2520; transform: translateY(-1px); }
+
+/* Habit cards */
+.habit-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 1rem 1.1rem; margin-bottom: .7rem;
+    transition: all .15s;
+}
+.habit-card:hover { box-shadow: 0 3px 14px rgba(28,25,23,.07); border-color: var(--border2); }
+.hc-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: .55rem; gap: .8rem; }
+.hc-name { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+.hc-tags { display: flex; gap: 4px; flex-wrap: wrap; }
+.tag {
+    font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px;
+    padding: 2px 7px; border-radius: 20px;
+}
+.tag-study    { background: rgba(45,106,79,.1);  color: var(--accent); border: 1px solid rgba(45,106,79,.2); }
+.tag-fitness  { background: rgba(14,116,144,.1); color: #0e7490;       border: 1px solid rgba(14,116,144,.2); }
+.tag-personal { background: rgba(124,58,237,.1); color: #7c3aed;       border: 1px solid rgba(124,58,237,.2); }
+.tag-mood     { background: rgba(146,64,14,.1);  color: var(--warn);   border: 1px solid rgba(146,64,14,.2); }
+.tag-good     { background: rgba(45,106,79,.08); color: var(--accent); border: 1px solid rgba(45,106,79,.15); }
+.tag-bad      { background: rgba(185,28,28,.08); color: var(--danger); border: 1px solid rgba(185,28,28,.15); }
+
+.hc-stats { display: flex; gap: 1rem; text-align: right; flex-shrink: 0; }
+.hstat-v { font-family: 'JetBrains Mono', monospace; font-size: 1.05rem; font-weight: 500; }
+.hstat-l { font-size: 10px; text-transform: uppercase; letter-spacing: .4px; color: var(--ink3); }
+
+.hc-log-row { display: flex; gap: 6px; align-items: center; margin-top: .65rem; }
+.log-dur {
+    width: 75px; padding: 5px 8px; font-size: 12px;
+    background: var(--bg); border: 1px solid var(--border); color: var(--ink);
+    border-radius: 6px; font-family: 'Inter', sans-serif;
+}
+.log-dur:focus { outline: none; border-color: var(--accent); }
+.btn-log {
+    padding: 5px 13px; font-size: 12px; font-weight: 600;
+    background: var(--accent); color: #fff; border: none; border-radius: 6px;
+    cursor: pointer; transition: all .13s; text-decoration: none;
+    display: inline-flex; align-items: center; gap: 4px;
+}
+.btn-log:hover { background: #235c42; }
+.btn-del {
+    padding: 5px 11px; font-size: 12px; font-weight: 500;
+    background: transparent; border: 1px solid rgba(185,28,28,.2);
+    color: rgba(185,28,28,.65); border-radius: 6px; cursor: pointer;
+    transition: all .13s; text-decoration: none;
+}
+.btn-del:hover { background: var(--dan-lt); color: var(--danger); border-color: rgba(185,28,28,.4); }
+.log-note { font-size: 11px; color: var(--ink3); margin-top: 3px; }
+
+.empty-state {
+    background: var(--bg2); border: 1px dashed var(--border2);
+    border-radius: 10px; padding: 2.5rem; text-align: center;
+}
+.empty-state h5 { font-family: 'Lora', serif; font-size: 1rem; font-weight: 600; margin-bottom: 5px; }
+.empty-state p  { font-size: 13px; color: var(--ink3); }
+
+/* ══════════════════════════════════════════
+   PAGE 4 — SCORE / STATS
+══════════════════════════════════════════ */
+.score-big {
+    background: var(--ink); color: var(--bg);
+    border-radius: 12px; padding: 2rem 2.2rem; margin-bottom: 1.2rem;
+}
+.sb-label { font-size: 11px; text-transform: uppercase; letter-spacing: .8px; color: rgba(247,244,240,.4); margin-bottom: .4rem; }
+.sb-val { font-family: 'Lora', serif; font-size: 3.5rem; font-weight: 600; line-height: 1; margin-bottom: .8rem; }
+.sb-bar { background: rgba(255,255,255,.12); border-radius: 100px; height: 8px; overflow: hidden; margin-bottom: .7rem; }
+.sb-fill { height: 100%; border-radius: 100px; transition: width .7s ease; }
+.sb-legend { display: flex; gap: 1.5rem; flex-wrap: wrap; }
+.sb-leg { font-size: 12px; color: rgba(247,244,240,.45); display: flex; align-items: center; gap: 6px; }
+.sb-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+.score-cards { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: .85rem; }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 960px) {
+    .dash-shell { grid-template-columns: 1fr; }
+    .sidebar { position: static; display: flex; overflow-x: auto; border-radius: 10px; }
+    .sidebar-user { display: none; }
+    .sidebar-nav { display: flex; padding: .3rem .5rem; flex-shrink: 0; }
+    .nav-item { border-left: none; border-bottom: 2px solid transparent; white-space: nowrap; }
+    .nav-item.active { border-bottom-color: var(--accent); border-left-color: transparent; }
+    .sidebar-score { display: none; }
+    .extra-layout { grid-template-columns: 1fr; }
+    .overview-grid { grid-template-columns: 1fr; }
+    .score-cards { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 540px) {
+    .stat-row { grid-template-columns: 1fr 1fr; }
+    .score-cards { grid-template-columns: 1fr; }
+}
+</style>
+
+{% set score_color = '#2d6a4f' if score >= 60 else ('#b91c1c' if score < 40 else '#92400e') %}
+
+<div class="dash-shell">
+
+    <!-- ══ SIDEBAR ══ -->
+    <aside class="sidebar">
+        <div class="sidebar-user">
+            <div class="sidebar-user-name">{{ username }}</div>
+            <div class="sidebar-user-sub" id="sb-date"></div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <a class="nav-item active" data-page="overview" onclick="showPage('overview',this)">
+                <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                Overview
+            </a>
+            <a class="nav-item" data-page="daily" onclick="showPage('daily',this)">
+                <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                Daily Habits
+            </a>
+            <a class="nav-item" data-page="extra" onclick="showPage('extra',this)">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                Extra Tasks
+            </a>
+            <a class="nav-item" data-page="score" onclick="showPage('score',this)">
+                <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                Score
+            </a>
+        </nav>
+
+        <!-- Mini score widget -->
+        <div class="sidebar-score">
+            <div class="ss-label">Today's Score</div>
+            <div class="ss-val" style="color:{{ score_color }}">{{ score }}%</div>
+            <div class="ss-bar">
+                <div class="ss-fill" style="width:{{ score }}%; background:{{ score_color }};"></div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ══ PAGES ══ -->
+    <div class="pages">
+
+        <!-- ── PAGE: OVERVIEW ── -->
+        <div class="page active" id="page-overview">
+            <h2 class="pg-title">Overview</h2>
+            <p class="pg-sub">Your habit summary for today</p>
+
+            <div class="overview-grid">
+                <!-- Daily card -->
+                <div class="ov-card daily" onclick="showPage('daily', document.querySelector('[data-page=daily]'))">
+                    <div class="ov-card-top">
+                        <div class="ov-card-icon">📋</div>
+                        <span class="ov-card-arrow">→</span>
+                    </div>
+                    <div class="ov-card-val">{{ daily_done }}<span style="font-size:1.1rem;color:var(--ink3)">/{{ daily_total }}</span></div>
+                    <div class="ov-card-lbl">Daily habits done today</div>
+                    <div class="ov-progress">
+                        <div class="ov-progress-fill" style="width:{{ daily_progress }}%"></div>
+                    </div>
+                </div>
+
+                <!-- Extra card -->
+                <div class="ov-card extra" onclick="showPage('extra', document.querySelector('[data-page=extra]'))">
+                    <div class="ov-card-top">
+                        <div class="ov-card-icon" style="background:rgba(124,58,237,.08)">✦</div>
+                        <span class="ov-card-arrow">→</span>
+                    </div>
+                    <div class="ov-card-val">{{ habits|length }}</div>
+                    <div class="ov-card-lbl">Extra tasks being tracked</div>
+                    <div class="ov-progress">
+                        <div class="ov-progress-fill" style="width:{% if habits|length > 0 %}{{ [(good_count / habits|length * 100)|int, 100]|min }}{% else %}0{% endif %}%; background:#7c3aed;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Score overview -->
+            <div class="score-overview">
+                <div class="so-top">
+                    <div>
+                        <div class="so-label">Productivity Score</div>
+                        <div class="so-val">{{ score }}%</div>
+                    </div>
+                    <div style="text-align:right">
+                        <div style="font-size:11px;color:rgba(247,244,240,.4);margin-bottom:4px;">Good logged</div>
+                        <div style="font-family:'Lora',serif;font-size:1.4rem;font-weight:600;color:rgba(247,244,240,.8)">{{ good_count }}</div>
+                    </div>
+                </div>
+                <div class="so-bar">
+                    <div class="so-fill" style="width:{{ score }}%; background:{% if score >= 60 %}#4ade80{% elif score < 40 %}#f87171{% else %}#fbbf24{% endif %};"></div>
+                </div>
+                <div class="so-legend">
+                    <span class="so-leg-item"><span class="so-dot" style="background:#4ade80"></span> Good habits raise it</span>
+                    <span class="so-leg-item"><span class="so-dot" style="background:#f87171"></span> Bad habits lower it</span>
+                    <span class="so-leg-item"><span class="so-dot" style="background:rgba(255,255,255,.2)"></span> Starts at 50% daily</span>
+                </div>
+            </div>
+
+            <div class="stat-row">
+                <div class="scard c-green">
+                    <div class="sc-label">Good Logged</div>
+                    <div class="sc-val">{{ good_count }}</div>
+                    <div class="sc-sub">good habits today</div>
+                </div>
+                <div class="scard c-red">
+                    <div class="sc-label">Bad Logged</div>
+                    <div class="sc-val">{{ bad_count }}</div>
+                    <div class="sc-sub">bad habits today</div>
+                </div>
+                <div class="scard">
+                    <div class="sc-label">Daily Progress</div>
+                    <div class="sc-val">{{ daily_progress }}%</div>
+                    <div class="sc-sub">of daily habits done</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── PAGE: DAILY HABITS ── -->
+        <div class="page" id="page-daily">
+            <h2 class="pg-title">Daily Habits</h2>
+            <p class="pg-sub">Your recurring routines — resets every morning</p>
+
+            <div class="daily-header-row">
+                <h3>Today's checklist</h3>
+                <span class="daily-prog-text">{{ daily_done }} of {{ daily_total }} done</span>
+            </div>
+
+            <div class="daily-bar">
+                <div class="daily-fill" style="width:{{ daily_progress }}%"></div>
+            </div>
+
+            <div class="daily-list">
+                {% for dh in daily_data %}
+                <div class="daily-item {% if dh.done %}done{% endif %}">
+                    <div class="daily-item-l">
+                        <a href="/toggle_daily/{{ dh.id }}" class="daily-chk">✓</a>
+                        <span class="daily-nm">{{ dh.name }}</span>
+                    </div>
+                    <a href="/delete_daily/{{ dh.id }}" class="daily-del"
+                       onclick="return confirm('Remove this daily habit?')">✕</a>
+                </div>
+                {% endfor %}
+            </div>
+
+            <form action="/add_daily" method="POST" class="add-row">
+                <input name="daily_name" placeholder="Add a new daily habit…">
+                <button type="submit" class="add-row-btn">+ Add</button>
+            </form>
+        </div>
+
+        <!-- ── PAGE: EXTRA TASKS ── -->
+        <div class="page" id="page-extra">
+            <h2 class="pg-title">Extra Tasks</h2>
+            <p class="pg-sub">Track good and bad habits with optional time logging</p>
+
+            <div class="extra-layout">
+
+                <!-- Add form -->
+                <div class="add-panel">
+                    <div class="add-panel-head">Add New Task</div>
+                    <div class="add-panel-body">
+                        <form method="POST" action="/dashboard">
+
+                            <div style="margin-bottom:.85rem;">
+                                <label class="lbl">Suggestions</label>
+                                <div class="suggest-list" id="suggList"></div>
+                            </div>
+
+                            <div style="margin-bottom:.85rem;">
+                                <label class="lbl">Activity Name</label>
+                                <input class="form-control" name="habit" id="habitName"
+                                       placeholder="e.g. Morning run…" required
+                                       style="font-size:13px;padding:8px 10px;">
+                            </div>
+
+                            <label class="lbl">Category</label>
+                            <div class="cat-grid">
+                                <div class="cat-btn active" data-cat="Study"    onclick="setcat(this)"><span class="ci">📚</span>Study</div>
+                                <div class="cat-btn"         data-cat="Fitness"  onclick="setcat(this)"><span class="ci">💪</span>Fitness</div>
+                                <div class="cat-btn"         data-cat="Personal" onclick="setcat(this)"><span class="ci">🌱</span>Personal</div>
+                                <div class="cat-btn"         data-cat="Mood"     onclick="setcat(this)"><span class="ci">🎵</span>Mood</div>
+                            </div>
+                            <input type="hidden" name="category" id="catVal" value="Study">
+
+                            <label class="lbl">Habit Type</label>
+                            <div class="kind-row">
+                                <div class="kind-btn good active" data-kind="good" onclick="setkind(this)">✦ Good</div>
+                                <div class="kind-btn bad"          data-kind="bad"  onclick="setkind(this)">✕ Bad</div>
+                            </div>
+                            <input type="hidden" name="kind" id="kindVal" value="good">
+
+                            <label class="time-toggle">
+                                <input type="checkbox" id="timeChk" onchange="toggleTime()">
+                                <span>Has a duration</span>
+                            </label>
+                            <input type="hidden" name="has_time" id="hasTimeVal" value="0">
+
+                            <button type="submit" class="btn-add-habit">Add to Tracker</button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Habit list -->
+                <div>
+                    {% if habits %}
+                        {% for h in habits %}
+                        <div class="habit-card">
+                            <div class="hc-top">
+                                <div>
+                                    <div class="hc-name">{{ h.name }}</div>
+                                    <div class="hc-tags">
+                                        <span class="tag tag-{{ h.category|lower }}">{{ h.category }}</span>
+                                        <span class="tag tag-{{ h.kind }}">{{ '✦ Good' if h.kind == 'good' else '✕ Bad' }}</span>
+                                    </div>
+                                </div>
+                                <div class="hc-stats">
+                                    <div>
+                                        <div class="hstat-v">{{ h.logs_today }}</div>
+                                        <div class="hstat-l">Today</div>
+                                    </div>
+                                    <div>
+                                        <div class="hstat-v">{{ h.week_count }}</div>
+                                        <div class="hstat-l">7 Days</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {% if h.has_time and h.total_minutes > 0 %}
+                            <div class="log-note">⏱ {{ h.total_minutes }} min logged today</div>
+                            {% endif %}
+
+                            <form action="/log_habit/{{ h.id }}" method="POST" class="hc-log-row">
+                                {% if h.has_time %}
+                                <input class="log-dur" name="duration" type="number" min="1" max="600" placeholder="mins">
+                                {% else %}
+                                <input type="hidden" name="duration" value="0">
+                                {% endif %}
+                                <button type="submit" class="btn-log">✓ Log It</button>
+                                <a href="/delete_habit/{{ h.id }}" class="btn-del"
+                                   onclick="return confirm('Delete this habit?')">Delete</a>
+                            </form>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="empty-state">
+                            <h5>No extra tasks yet</h5>
+                            <p>Use the form on the left to add your first tracked habit.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- ── PAGE: SCORE ── -->
+        <div class="page" id="page-score">
+            <h2 class="pg-title">Productivity Score</h2>
+            <p class="pg-sub">Starts at 50% each day — good habits raise it, bad habits lower it</p>
+
+            <div class="score-big">
+                <div class="sb-label">Today's Score</div>
+                <div class="sb-val">{{ score }}%</div>
+                <div class="sb-bar">
+                    <div class="sb-fill" style="width:{{ score }}%; background:{% if score >= 60 %}#4ade80{% elif score < 40 %}#f87171{% else %}#fbbf24{% endif %};"></div>
+                </div>
+                <div class="sb-legend">
+                    <span class="sb-leg"><span class="sb-dot" style="background:#4ade80"></span> Good habit logged → +10%</span>
+                    <span class="sb-leg"><span class="sb-dot" style="background:#f87171"></span> Bad habit logged → −10%</span>
+                    <span class="sb-leg"><span class="sb-dot" style="background:rgba(255,255,255,.2)"></span> Resets to 50% each day</span>
+                </div>
+            </div>
+
+            <div class="score-cards">
+                <div class="scard c-green">
+                    <div class="sc-label">Good Today</div>
+                    <div class="sc-val">{{ good_count }}</div>
+                    <div class="sc-sub">+{{ good_count * 10 }}% contributed</div>
+                </div>
+                <div class="scard c-red">
+                    <div class="sc-label">Bad Today</div>
+                    <div class="sc-val">{{ bad_count }}</div>
+                    <div class="sc-sub">−{{ bad_count * 10 }}% deducted</div>
+                </div>
+                <div class="scard">
+                    <div class="sc-label">Daily Habits</div>
+                    <div class="sc-val">{{ daily_progress }}%</div>
+                    <div class="sc-sub">{{ daily_done }}/{{ daily_total }} done</div>
+                </div>
+                <div class="scard">
+                    <div class="sc-label">Net Actions</div>
+                    <div class="sc-val">{{ good_count - bad_count }}</div>
+                    <div class="sc-sub">good minus bad today</div>
+                </div>
+                <div class="scard">
+                    <div class="sc-label">Total Tracked</div>
+                    <div class="sc-val">{{ habits|length }}</div>
+                    <div class="sc-sub">extra tasks active</div>
+                </div>
+                <div class="scard">
+                    <div class="sc-label">Status</div>
+                    <div class="sc-val" style="font-size:1.2rem">
+                        {% if score >= 70 %}Great 🔥
+                        {% elif score >= 50 %}Good 👍
+                        {% elif score >= 30 %}Fair 😐
+                        {% else %}Low 📉{% endif %}
+                    </div>
+                    <div class="sc-sub">based on today's score</div>
+                </div>
+            </div>
+        </div>
+
+    </div><!-- /pages -->
+</div><!-- /dash-shell -->
+
+<script>
+// ── PAGE SWITCHER ──────────────────────────────────────────
+function showPage(pageId, navEl) {
+    // hide all pages
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    // deactivate all nav items
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    // show target
+    document.getElementById('page-' + pageId).classList.add('active');
+    // activate nav item
+    if (navEl) navEl.classList.add('active');
+    // scroll to top of content
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ── SIDEBAR DATE ──────────────────────────────────────────
+const el = document.getElementById('sb-date');
+if (el) {
+    el.textContent = new Date().toLocaleDateString('en-US',
+        {weekday:'short', month:'short', day:'numeric'}).toUpperCase();
+}
+
+// ── SUGGESTIONS ──────────────────────────────────────────
+const SUGG = {{ suggestions|tojson }};
+
+function renderSuggs(cat) {
+    const list = document.getElementById('suggList');
+    if (!list) return;
+    list.innerHTML = '';
+    (SUGG[cat] || []).forEach(s => {
+        const p = document.createElement('span');
+        p.className = 'suggest-pill';
+        p.textContent = s;
+        p.onclick = () => {
+            const inp = document.getElementById('habitName');
+            if (inp) inp.value = s;
+        };
+        list.appendChild(p);
+    });
+}
+renderSuggs('Study');
+
+function setcat(el) {
+    document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+    const cat = el.dataset.cat;
+    document.getElementById('catVal').value = cat;
+    renderSuggs(cat);
+}
+
+function setkind(el) {
+    document.querySelectorAll('.kind-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('kindVal').value = el.dataset.kind;
+}
+
+function toggleTime() {
+    const chk = document.getElementById('timeChk');
+    document.getElementById('hasTimeVal').value = chk.checked ? '1' : '0';
+}
+
+// ── REDIRECT BACK TO CORRECT TAB AFTER FORM SUBMIT ───────
+// After log_habit or toggle_daily, Flask redirects to /dashboard
+// We use a URL hash to remember which tab was active
+(function() {
+    const hash = window.location.hash.replace('#','');
+    const validPages = ['overview','daily','extra','score'];
+    if (hash && validPages.includes(hash)) {
+        const navEl = document.querySelector('[data-page="' + hash + '"]');
+        showPage(hash, navEl);
+    }
+
+    // Save hash on nav click
+    document.querySelectorAll('.nav-item').forEach(n => {
+        n.addEventListener('click', function() {
+            history.replaceState(null, '', '#' + this.dataset.page);
+        });
+    });
+
+    // Make all form submits preserve the active tab via hash
+    document.querySelectorAll('form').forEach(f => {
+        f.addEventListener('submit', function() {
+            const active = document.querySelector('.nav-item.active');
+            if (active) {
+                const tab = active.dataset.page;
+                const action = this.action || window.location.href;
+                if (!this.action.includes('#')) {
+                    this.action = (this.action || window.location.pathname) + '#' + tab;
+                }
+            }
+        });
+    });
+
+    // Also intercept toggle/delete links
+    document.querySelectorAll('a[href^="/toggle_daily"], a[href^="/delete_daily"], a[href^="/delete_habit"]').forEach(a => {
+        a.addEventListener('click', function(e) {
+            if (this.href.includes('confirm') && !confirm('Remove this?')) {
+                e.preventDefault(); return;
+            }
+            const active = document.querySelector('.nav-item.active');
+            if (active) {
+                const tab = active.dataset.page;
+                this.href = this.href.split('#')[0] + '?next=%23' + tab;
+            }
+        });
+    });
+})();
+</script>
+
+{% endblock %}

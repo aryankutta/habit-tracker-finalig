@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HabitFlow</title>
+    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;1,500&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg:      #f7f4f0;
+            --bg2:     #ede9e3;
+            --surface: #ffffff;
+            --border:  #e3ddd5;
+            --border2: #ccc6bb;
+            --ink:     #1c1917;
+            --ink2:    #57534e;
+            --ink3:    #a8a29e;
+            --accent:  #2d6a4f;
+            --acc-lt:  #eaf2ee;
+            --danger:  #b91c1c;
+            --dan-lt:  #fef2f2;
+            --warn:    #92400e;
+            --warn-lt: #fffbeb;
+        }
+        *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+        html { scroll-behavior:smooth; }
+        body {
+            background:var(--bg); color:var(--ink);
+            font-family:'Inter',sans-serif; font-size:15px;
+            line-height:1.6; min-height:100vh;
+        }
+        .navbar {
+            position:sticky; top:0; z-index:200;
+            height:58px; background:rgba(247,244,240,0.92);
+            backdrop-filter:blur(14px); border-bottom:1px solid var(--border);
+            display:flex; align-items:center; justify-content:space-between;
+            padding:0 2.5rem;
+        }
+        .nav-brand { display:flex; align-items:center; gap:10px; text-decoration:none; }
+        .nav-mark { width:28px; height:28px; background:var(--ink); border-radius:6px; display:flex; align-items:center; justify-content:center; }
+        .nav-mark svg { width:15px; height:15px; fill:var(--bg); }
+        .nav-name { font-family:'Lora',serif; font-size:1.1rem; font-weight:600; color:var(--ink); }
+        .nav-r { display:flex; align-items:center; gap:1.5rem; }
+        .nav-date { font-family:'JetBrains Mono',monospace; font-size:10.5px; color:var(--ink3); letter-spacing:0.3px; }
+        .nav-out {
+            font-size:13px; font-weight:500; color:var(--danger);
+            text-decoration:none; padding:5px 12px;
+            border:1px solid rgba(185,28,28,0.2); border-radius:6px;
+            transition:all .15s;
+        }
+        .nav-out:hover { background:var(--dan-lt); border-color:rgba(185,28,28,0.35); color:var(--danger); }
+
+        .main { max-width:1080px; margin:0 auto; padding:2.5rem 2rem 5rem; }
+
+        .form-control, .form-select {
+            width:100%; background:var(--surface); border:1px solid var(--border);
+            color:var(--ink); border-radius:6px; padding:9px 12px;
+            font-family:'Inter',sans-serif; font-size:14px;
+            transition:border-color .15s, box-shadow .15s;
+            appearance:none; -webkit-appearance:none;
+        }
+        .form-control:focus, .form-select:focus {
+            outline:none; border-color:var(--accent);
+            box-shadow:0 0 0 3px rgba(45,106,79,.1);
+        }
+        .form-control::placeholder { color:#c4bdb5; }
+
+        .lbl { display:block; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.8px; color:var(--ink3); margin-bottom:6px; }
+
+        ::-webkit-scrollbar { width:5px; }
+        ::-webkit-scrollbar-track { background:var(--bg); }
+        ::-webkit-scrollbar-thumb { background:var(--border2); border-radius:4px; }
+
+        @keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+        .fade   { opacity:0; animation:fadeUp .35s ease forwards; }
+        .f1 { animation-delay:.04s } .f2 { animation-delay:.08s }
+        .f3 { animation-delay:.12s } .f4 { animation-delay:.16s }
+        .f5 { animation-delay:.20s } .f6 { animation-delay:.24s }
+        .f7 { animation-delay:.28s }
+    </style>
+</head>
+<body>
+<nav class="navbar">
+    <a class="nav-brand" href="/dashboard">
+        <div class="nav-mark"><svg viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1" opacity=".4"/></svg></div>
+        <span class="nav-name">HabitFlow</span>
+    </a>
+    <div class="nav-r">
+        <span class="nav-date" id="nav-date"></span>
+        <a href="/logout" class="nav-out">Sign out</a>
+    </div>
+</nav>
+<main class="main">
+    {% block content %}{% endblock %}
+</main>
+<script>
+    const d = new Date();
+    document.getElementById('nav-date').textContent =
+        d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'}).toUpperCase();
+</script>
+</body>
+</html>
